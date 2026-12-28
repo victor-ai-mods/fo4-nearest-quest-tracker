@@ -31,13 +31,13 @@ namespace NQT
 
 	struct Candidate;
 
-	// Map markers the player has not discovered, as candidates for FindNearest (QuestDistance.h). Skipped:
-	// disabled, "Show All" hidden, visited, settlements (LocTypeWorkshopSettlement on the location or a parent).
-	// a_all = false ("seen", no spoilers): only markers on the map, plus those not on the map that the
-	// compass shows anyway (same root world, straight 3D distance within fHUDCompassLocationMaxDist,
-	// fSurvivalCompassLocationMaxDist on Survival). Distance: MeasureBetween to the edge of the marker's
-	// discovery radius.
-	[[nodiscard]] std::vector<Candidate> CollectLocationCandidates(bool a_all);
+	// Map markers as candidates for FindNearest (QuestDistance.h). Skipped: disabled, "Show All" hidden,
+	// settlements (LocTypeWorkshopSettlement on the location or a parent), and (unless a_includeVisited is true)
+	// already-discovered markers. a_all = false ("seen", no spoilers): only markers on the map, plus those not on
+	// the map that the compass shows anyway (same root world, straight 3D distance within
+	// fHUDCompassLocationMaxDist, fSurvivalCompassLocationMaxDist on Survival). Distance: MeasureBetween to the
+	// edge of the marker's discovery radius.
+	[[nodiscard]] std::vector<Candidate> CollectLocationCandidates(bool a_all, bool a_includeVisited = false);
 
 	// What the player knows of a map marker now (kUnknown if a_ref is not one).
 	[[nodiscard]] MarkerState GetMapMarkerState(const RE::TESObjectREFR& a_ref);

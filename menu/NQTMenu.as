@@ -83,7 +83,8 @@ package
 
 		private var quests:Array = [];
 		private var locations:Array = [];
-		private var locationsSeen:int = 0;  // замеченные (seen): хоткей выбирает их без MCM «Все локации»
+		private var locationsSeen:int = 0;  // замеченные (seen) непосещённые и доступные
+		private var locationsUnvisited:int = 0;
 		private var shown:Array = [];       // строки текущей вкладки после фильтров
 		private var tab:int = 0;            // 0 квесты, 1 локации
 		private var scroll:int = 0;
@@ -98,8 +99,9 @@ package
 		private var stateFilter:int = 0;
 		private var markerOnly:Boolean = false;
 		// Фильтры вкладки «Локации».
-		private var seenOnly:Boolean = true;
-		private var placeFilter:int = 0;    // 0 локации и интерьеры, 1 только локации, 2 только интерьеры
+		private var locVisFilter:int = 0;     // 0 замеченные, 1 непосещённые (спойлеры), 2 все (+ посещённые)
+		private var locAccessFilter:int = 0;  // 0 доступные, 1 все (+ запертые)
+		private var placeFilter:int = 0;      // 0 все типы, 1 метки карты, 2 интерьеры
 		// Фильтр мира, по вкладкам: имена миров из строк (в порядке ранга) и выбранный (-1 все миры).
 		private var worlds:Array = [[], []];
 		private var worldFilter:Array = [-1, -1];
@@ -111,7 +113,7 @@ package
 		private var rows:Array = [];        // ROWS объектов {sprite, back, name, world, dist, state, button, buttonBack, buttonText, data}
 		private var treeRows:Array = [];    // ROWS объектов {sprite, back, name, count, node}
 		private var tabButtons:Array = [];
-		private var filterButtons:Array = [];   // состояние, маркер, мир
+		private var filterButtons:Array = [];   // состояние/видимость, маркер/доступность, тип (локации), мир
 		private var header:Array = [];      // колонки списка (0..3), заголовок дерева (4)
 		private var status:TextField;
 		private var scrollInfo:TextField;
@@ -202,12 +204,45 @@ package
 			{
 				quests = plugin.GetQuests();
 				var t1:int = getTimer();
-				locations = plugin.GetLocations();
+				locations = plugin.GetLocations(true, true);
 				var t2:int = getTimer();
+				var unvisitedInteriors:Object = {};
+				for (var j:int = 0; j < locations.length; j++)
+				{
+					var lj:Object = locations[j];
+					if (lj.kind == KIND_INTERIOR && !lj.visited && !lj.blocked)
+					{
+						unvisitedInteriors[lj.ref] = true;
+					}
+				}
 				locationsSeen = 0;
+				locationsUnvisited = 0;
 				for (var i:int = 0; i < locations.length; i++)
 				{
-					if (locations[i].seen)
+					var loc:Object = locations[i];
+					var unvisitedAccessible:Boolean = !loc.visited && !loc.blocked;
+					if (!unvisitedAccessible)
+					{
+						continue;
+					}
+					if (loc.kind != KIND_INTERIOR && loc.dupOf)
+					{
+						var duped:Boolean = false;
+						for (var dd:int = 0; dd < loc.dupOf.length; dd++)
+						{
+							if (unvisitedInteriors[loc.dupOf[dd]])
+							{
+								duped = true;
+								break;
+							}
+						}
+						if (duped)
+						{
+							continue;
+						}
+					}
+					locationsUnvisited++;
+					if (loc.seen)
 					{
 						locationsSeen++;
 					}
@@ -215,8 +250,9 @@ package
 				CountTree();
 				CollectWorlds(0, quests);
 				CollectWorlds(1, locations);
-				Log("Refresh: " + quests.length + " quests (" + (t1 - t0) + " ms), " + locations.length + " locations, "
-					+ locationsSeen + " seen (" + (t2 - t1) + " ms); " + treeLines.length + " tree lines, worlds: "
+				Log("Refresh: " + quests.length + " quests (" + (t1 - t0) + " ms), " + locations.length + " locations ("
+					+ locationsSeen + "/" + locationsUnvisited + " seen/unvisited accessible) (" + (t2 - t1) + " ms); "
+					+ treeLines.length + " tree lines, worlds: "
 					+ worlds[0].join(", ") + " / " + worlds[1].join(", "));
 				SetStatus("");
 			}
@@ -390,6 +426,10 @@ package
 
 		private function TopButtons():Array
 		{
+			if (tab == 0)
+			{
+				return tabButtons.concat([filterButtons[0], filterButtons[1], filterButtons[3]]);
+			}
 			return tabButtons.concat(filterButtons);
 		}
 
@@ -501,7 +541,7 @@ package
 				}
 				else
 				{
-					CycleFilter(topIndex - tabButtons.length);
+					CycleFilter(filterButtons.indexOf(TopButtons()[topIndex]));
 				}
 			}
 			else if (focus == FOCUS_TREE)
@@ -733,9 +773,9 @@ package
 				var indent:Number = Math.max(0, node.depth) * TREE_INDENT;
 				var sign:String = node == root ? "" : (HasVisibleChildren(node) ? (node.expanded ? "– " : "+ ") : "");
 				row.name.x = 6 + indent;
-				row.name.width = TREE_W - 70 - indent;
+				row.name.width = TREE_W - 100 - indent;
 				SetCell(row.name, sign + node.name);
-				SetText(row.count, node.done + "/" + node.total);
+				SetCell(row.count, node.done + "/" + node.total);
 				DrawTreeRow(row, false);
 			}
 		}
@@ -914,12 +954,52 @@ package
 			var i:int;
 			if (tab == 1)
 			{
+				var visibleInteriors:Object = {};
+				for (i = 0; i < locations.length; i++)
+				{
+					var li:Object = locations[i];
+					if (li.kind != KIND_INTERIOR)
+					{
+						continue;
+					}
+					var iVisOk:Boolean = locVisFilter == 0 ? (!li.visited && li.seen)
+						: (locVisFilter == 1 ? !li.visited : true);
+					var iAccessOk:Boolean = locAccessFilter == 1 || li.visited || !li.blocked;
+					if (iVisOk && iAccessOk && (world == null || li.world == world))
+					{
+						visibleInteriors[li.ref] = true;
+					}
+				}
 				for (i = 0; i < locations.length; i++)
 				{
 					var l:Object = locations[i];
 					var interior:Boolean = l.kind == KIND_INTERIOR;
-					if ((!seenOnly || l.seen) && (placeFilter == 0 || interior == (placeFilter == 2))
-						&& (world == null || l.world == world) && (needle == "" || Normalize(RowName(l)).indexOf(needle) >= 0))
+					var visOk:Boolean = locVisFilter == 0 ? (!l.visited && l.seen)
+						: (locVisFilter == 1 ? !l.visited : true);
+					var accessOk:Boolean = locAccessFilter == 1 || l.visited || !l.blocked;
+					if (!visOk || !accessOk || (placeFilter != 0 && interior != (placeFilter == 2))
+						|| (world != null && l.world != world))
+					{
+						continue;
+					}
+					// In "All types", hide a map marker if a matching interior row is already shown (door is preferred).
+					if (!interior && placeFilter == 0 && l.dupOf)
+					{
+						var dupHidden:Boolean = false;
+						for (var d:int = 0; d < l.dupOf.length; d++)
+						{
+							if (visibleInteriors[l.dupOf[d]])
+							{
+								dupHidden = true;
+								break;
+							}
+						}
+						if (dupHidden)
+						{
+							continue;
+						}
+					}
+					if (needle == "" || Normalize(RowName(l)).indexOf(needle) >= 0)
 					{
 						shown.push(l);
 					}
@@ -958,7 +1038,7 @@ package
 				}
 				else
 				{
-					seenOnly = !seenOnly;
+					locVisFilter = (locVisFilter + 1) % 3;
 				}
 			}
 			else if (i == 1)
@@ -969,10 +1049,14 @@ package
 				}
 				else
 				{
-					placeFilter = (placeFilter + 1) % 3;
+					locAccessFilter = (locAccessFilter + 1) % 2;
 				}
 			}
 			else if (i == 2)
+			{
+				placeFilter = (placeFilter + 1) % 3;
+			}
+			else if (i == 3)
 			{
 				worldFilter[tab] = worldFilter[tab] + 1 >= worlds[tab].length ? -1 : worldFilter[tab] + 1;
 			}
@@ -993,22 +1077,31 @@ package
 			if (tab == 0)
 			{
 				ShowTree();
-				SetText(filterButtons[0].text, StateFilterName());
-				SetText(filterButtons[1].text, markerOnly ? T("Только с маркером", "With a marker") : T("С маркером и без", "Marker or not"));
+				SetCell(filterButtons[0].text, StateFilterName());
+				SetCell(filterButtons[1].text, markerOnly ? T("Только с маркером", "With a marker") : T("С маркером и без", "Marker or not"));
+				filterButtons[2].sprite.visible = false;
+				filterButtons[1].sprite.x = filterButtons[3].sprite.x - 8 - filterButtons[1].w;
+				filterButtons[0].sprite.x = filterButtons[1].sprite.x - 8 - filterButtons[0].w;
 			}
 			else
 			{
-				SetText(filterButtons[0].text, seenOnly ? T("Замеченные", "Seen") : T("Все (спойлеры)", "All (spoilers)"));
-				SetText(filterButtons[1].text, placeFilter == 0 ? T("Локации и интерьеры", "Places and interiors")
-					: (placeFilter == 1 ? T("Только локации", "Locations only") : T("Только интерьеры", "Interiors only")));
+				SetCell(filterButtons[0].text, locVisFilter == 0 ? T("Замеченные", "Seen")
+					: (locVisFilter == 1 ? T("Непосещ. (спойл.)", "Unvisited (spoilers)") : T("Все (+ посещ.)", "All (+ visited)")));
+				SetCell(filterButtons[1].text, locAccessFilter == 0 ? T("Доступные", "Accessible") : T("Все (+ закрытые)", "All (+ blocked)"));
+				SetCell(filterButtons[2].text, placeFilter == 0 ? T("Все типы", "All types")
+					: (placeFilter == 1 ? T("Метки карты", "Map markers") : T("Интерьеры", "Interiors")));
+				filterButtons[2].sprite.visible = true;
+				filterButtons[2].sprite.x = filterButtons[3].sprite.x - 8 - filterButtons[2].w;
+				filterButtons[1].sprite.x = filterButtons[2].sprite.x - 8 - filterButtons[1].w;
+				filterButtons[0].sprite.x = filterButtons[1].sprite.x - 8 - filterButtons[0].w;
 			}
-			SetCell(filterButtons[2].text, WorldFilterName());
+			SetCell(filterButtons[3].text, WorldFilterName());
 			for (var f:int = 0; f < filterButtons.length; f++)
 			{
 				DrawFrame(filterButtons[f].back, filterButtons[f].w, filterButtons[f].h, IsSelectedTop(filterButtons[f]));
 			}
-			SetText(tabButtons[0].text, T("Квесты", "Quests") + " (" + NotCompletedCount() + ")");
-			SetText(tabButtons[1].text, T("Локации", "Locations") + " (" + locationsSeen + "/" + locations.length + ")");
+			SetCell(tabButtons[0].text, T("Квесты", "Quests") + " (" + NotCompletedCount() + ")");
+			SetCell(tabButtons[1].text, T("Локации", "Locations") + " (" + locationsSeen + "/" + locationsUnvisited + ")");
 			for (var t:int = 0; t < tabButtons.length; t++)
 			{
 				DrawTab(tabButtons[t], IsSelectedTop(tabButtons[t]));
@@ -1094,7 +1187,7 @@ package
 				// Без кнопки «Исключить» состояние занимает и её место (там бывает «мешает «…»»).
 				row.state.width = data.kind == KIND_NONE ? listW - cols[3] - 6 : cols[4] - cols[3] - 10;
 				SetCell(row.state, RowState(data));
-				row.sprite.alpha = data.excluded ? 0.45 : (data.kind == KIND_NONE ? 0.7 : 1.0);
+				row.sprite.alpha = data.excluded ? 0.45 : (data.kind == KIND_NONE ? 0.7 : (data.visited ? 0.65 : (data.blocked ? 0.8 : 1.0)));
 				row.sprite.buttonMode = data.kind != KIND_NONE;
 				row.button.visible = data.kind != KIND_NONE;
 				SetText(row.buttonText, data.excluded ? T("Вернуть", "Restore") : T("Исключить", "Exclude"));
@@ -1117,7 +1210,7 @@ package
 			{
 				return data.name != "" ? data.name : T("интерьер", "interior");
 			}
-			if (data.kind == KIND_LOCATION && (!data.onMap || data.name == ""))
+			if (data.kind == KIND_LOCATION && ((locVisFilter == 0 && !data.onMap) || data.name == ""))
 			{
 				var s:String = T("Неоткрытая локация", "Undiscovered location");
 				return data.type != "" ? s + " (" + data.type + ")" : s;
@@ -1129,10 +1222,31 @@ package
 		{
 			if (data.kind == KIND_INTERIOR)
 			{
+				if (data.visited)
+				{
+					return T("посещён", "visited");
+				}
+				switch (data.blocked)
+				{
+					case 1:
+						return T("нужен ключ", "requires key");
+					case 2:
+						return T("терминал", "terminal");
+					case 3:
+						return T("забаррик.", "barred");
+					case 4:
+						return T("на цепи", "chained");
+					case 5:
+						return T("чужой замок", "locked (owned)");
+				}
 				return T("интерьер", "interior");
 			}
 			if (data.kind == KIND_LOCATION)
 			{
+				if (data.visited)
+				{
+					return T("открыта", "discovered");
+				}
 				return data.onMap ? T("на карте", "on the map") : (data.seen ? T("на компасе", "on the compass") : T("не замечена", "not seen"));
 			}
 			switch (data.state)
@@ -1144,8 +1258,8 @@ package
 				case STATE_NOT_STARTED:
 					return T("не начат", "not started");
 				case STATE_RUNNING:
-					return data.heldAt ? T("запущен игрой, держит «" + data.heldAt + "»", "started by the game, holds " + data.heldAt)
-						: T("запущен игрой, не взят", "started by the game, not taken");
+					return data.heldAt ? T("идёт (держит «" + data.heldAt + "»)", "running (holds " + data.heldAt + ")")
+						: T("идёт (скрыт)", "running (hidden)");
 				case STATE_GIVER_HOSTILE:
 					return T("квестодатель враждебен", "the giver is hostile");
 				case STATE_CLOSED:
@@ -1359,26 +1473,30 @@ package
 			searchBox.addEventListener(MouseEvent.CLICK, OnSearchClick);
 			panel.addChild(searchBox);
 
+			var tabW:Array = [145, 215];
+			var tx:Number = MARGIN;
 			for (var t:int = 0; t < 2; t++)
 			{
-				var tabButton:Object = MakeButton(180, BUTTON_H, OnTabClick, OnTabOver, OnTabOut);
-				tabButton.sprite.x = MARGIN + t * 190;
+				var tabButton:Object = MakeButton(tabW[t], BUTTON_H, OnTabClick, OnTabOver, OnTabOut);
+				tabButton.sprite.x = tx;
 				tabButton.sprite.y = 62;
 				tabButtons.push(tabButton);
 				panel.addChild(tabButton.sprite);
+				tx += tabW[t] + 10;
 			}
-			// Фильтры вкладки «Квесты» — справа от вкладок: состояние, маркер, мир.
-			var filterW:Array = [190, 230, 170];
+			// Фильтры: на вкладке «Квесты» видны 0, 1 и 3 (состояние, маркер, мир); на «Локации» — все 4
+			// (видимость, доступность, тип, мир).
+			var filterW:Array = [180, 150, 130, 160];
 			var fx:Number = PANEL_W - MARGIN;
 			for (var f:int = filterW.length - 1; f >= 0; f--)
 			{
 				fx -= filterW[f];
-				var filter:Object = MakeButton(filterW[f], BUTTON_H, OnFilterClick, OnFilterOver, OnFilterOut);
+				var filter:Object = MakeButton(filterW[f], BUTTON_H, OnFilterClick, OnFilterOver, OnFilterOut, 16);
 				filter.sprite.x = fx;
 				filter.sprite.y = 62;
 				filterButtons.unshift(filter);
 				panel.addChild(filter.sprite);
-				fx -= 10;
+				fx -= 8;
 			}
 
 			listBox = new Sprite();
@@ -1490,8 +1608,8 @@ package
 			row.back = back;
 			row.name = AddCell(sprite, TextFormatAlign.LEFT);
 			row.count = AddCell(sprite, TextFormatAlign.RIGHT);
-			row.count.x = TREE_W - 64;
-			row.count.width = 58;
+			row.count.x = TREE_W - 94;
+			row.count.width = 88;
 			row.count.alpha = 0.7;
 			sprite.addEventListener(MouseEvent.CLICK, OnTreeClick);
 			sprite.addEventListener(MouseEvent.ROLL_OVER, OnTreeOver);
@@ -1510,7 +1628,7 @@ package
 		}
 
 		// Кнопка: {sprite, back, text, w, h}; надпись по центру.
-		private function MakeButton(w:Number, h:Number, onClick:Function, onOver:Function, onOut:Function):Object
+		private function MakeButton(w:Number, h:Number, onClick:Function, onOver:Function, onOut:Function, fontSize:Number = 0):Object
 		{
 			var sprite:Sprite = new Sprite();
 			sprite.buttonMode = true;
@@ -1518,8 +1636,9 @@ package
 			sprite.mouseChildren = false;
 			var back:Shape = new Shape();
 			sprite.addChild(back);
-			var text:TextField = MakeField(h > 34 ? 20 : 16, TextFormatAlign.CENTER, w, false);
-			text.y = (h - (h > 34 ? 28 : 22)) / 2;
+			var sz:Number = fontSize > 0 ? fontSize : (h > 34 ? 20 : 16);
+			var text:TextField = MakeField(sz, TextFormatAlign.CENTER, w, false);
+			text.y = (h - (sz > 18 ? 28 : 22)) / 2;
 			sprite.addChild(text);
 			sprite.addEventListener(MouseEvent.CLICK, onClick);
 			sprite.addEventListener(MouseEvent.ROLL_OVER, onOver);

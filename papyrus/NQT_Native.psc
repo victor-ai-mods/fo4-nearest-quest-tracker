@@ -2,7 +2,9 @@ Scriptname NQT_Native Native Hidden
 {Native functions of NearestQuestTracker.dll (F4SE plugin).}
 
 ; Quests in the Pip-Boy list: at least one objective displayed and not completed.
-Quest[] Function GetTrackedQuestList() native global
+; Returns FormIDs (not Quest[]): CommonLibF4's PackVariable<TESQuest> crashes inside vm->CreateObject("Quest")
+; on quests with only a fragment script bound (see Papyrus.cpp). Resolve with Game.GetForm(id) as Quest.
+Int[] Function GetTrackedQuestList() native global
 
 ; The nearest target: aiSources is a sum of 1 = targets of Pip-Boy quests, 2 = start points of quests not
 ; started yet (QuestStarts.json), 4 = Pip-Boy quests without a marker (only together with 1), 8 = map locations

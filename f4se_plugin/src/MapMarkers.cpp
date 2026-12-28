@@ -249,7 +249,7 @@ namespace NQT
 		return result;
 	}
 
-	std::vector<Candidate> CollectLocationCandidates(bool a_all)
+	std::vector<Candidate> CollectLocationCandidates(bool a_all, bool a_includeVisited)
 	{
 		std::vector<Candidate> result;
 		const auto             player = RE::PlayerCharacter::GetSingleton();
@@ -260,9 +260,10 @@ namespace NQT
 		const auto playerWorld = playerRoot ? playerRoot->world : nullptr;
 		const auto compassRange = CompassRange(*player);
 		const auto entries = CollectWorldEntries();
-		logger::debug("  locations (all {}): compass range {:.0f}"sv, a_all, compassRange);
+		logger::debug("  locations (all {}, visited {}): compass range {:.0f}"sv, a_all, a_includeVisited, compassRange);
 		for (const auto& marker : CollectMapMarkers()) {
-			if (marker.disabled || marker.hidden || marker.state == MarkerState::kVisited || IsSettlement(marker.location)) {
+			if (marker.disabled || marker.hidden || (!a_includeVisited && marker.state == MarkerState::kVisited) ||
+				IsSettlement(marker.location)) {
 				continue;
 			}
 			const auto point = ToRoot(marker.world, marker.ref->GetPosition());

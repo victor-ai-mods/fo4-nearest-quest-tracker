@@ -69,6 +69,7 @@ ObjectReference ShownLocation       ; the map marker (or interior door) under th
 Bool ShownLocationNamed = false     ; its objective names it (else "Undiscovered location: <icon type>")
 Bool ShownInterior = false          ; ShownLocation is the door into an interior
 Bool ShownBobblehead = false        ; ShownLocation is a bobblehead
+Bool ShownPin = false               ; ShownLocation was already discovered/visited when marked; keep pinned
 ; Before SetupVersion 3 (moved into ExcludedItems by Setup, then None):
 Quest[] Excluded
 String[] Names
@@ -339,7 +340,7 @@ Function ShowCurrentQuest()
     ElseIf (LastKind == KindQuest || LastKind == KindNoMarker) && LastTracked && LastTracked.IsActive()
         quests.Add(LastTracked)
     EndIf
-    Quest[] tracked = NQT_Native.GetTrackedQuestList()
+    Quest[] tracked = TrackedQuests()
     Int i = 0
     While i < tracked.Length
         If tracked[i] && tracked[i].IsActive() && quests.Find(tracked[i]) < 0
@@ -869,6 +870,7 @@ Bool Function ShowLocation(ObjectReference akMarker, Int aiKind)
     ShownLocation = akMarker
     ShownInterior = aiKind == KindInterior
     ShownBobblehead = aiKind == KindBobblehead
+    ShownPin = (aiKind == KindLocation && akMarker.CanFastTravelToMarker()) || (aiKind == KindInterior && NQT_Native.IsInteriorVisited(akMarker))
     ShownLocationNamed = aiKind != KindLocation || NQT_AllLocations.GetValue() != 0.0 || akMarker.IsMapMarkerVisible()
     locationRef.ForceRefTo(akMarker)
     SetLocationText()
@@ -893,6 +895,7 @@ Function ClearLocation()
     ShownLocationNamed = false
     ShownInterior = false
     ShownBobblehead = false
+    ShownPin = false
     NQT_LocationQuest.SetObjectiveDisplayed(LocationObjective, false)
     ReferenceAlias locationRef = NQT_LocationQuest.GetAlias(LocationRefAlias) as ReferenceAlias
     If locationRef
@@ -910,13 +913,15 @@ Function PollLocation()
         Return
     EndIf
     NQT_Native.ReleaseStaleTargets(NQT_LocationQuest)  ; a path build to an earlier ref may have finished by now
-    Bool done
-    If ShownBobblehead
-        done = NQT_Native.IsBobbleheadFound(ShownLocation)
-    ElseIf ShownInterior
-        done = NQT_Native.IsInteriorVisited(ShownLocation)
-    Else
-        done = ShownLocation.CanFastTravelToMarker()
+    Bool done = false
+    If !ShownPin
+        If ShownBobblehead
+            done = NQT_Native.IsBobbleheadFound(ShownLocation)
+        ElseIf ShownInterior
+            done = NQT_Native.IsInteriorVisited(ShownLocation)
+        Else
+            done = ShownLocation.CanFastTravelToMarker()
+        EndIf
     EndIf
     If done || ShownLocation.IsDisabled()
         NQT_Native.Log("PollLocation: " + ShownLocation + " discovered, entered, found or disabled (kind " + ShownLocationKind() + ")")
@@ -1002,11 +1007,25 @@ EndFunction
 
 ; ---------------------------------------------------------------------------------------------------
 
+Quest[] Function TrackedQuests()
+    Int[] ids = NQT_Native.GetTrackedQuestList()
+    Quest[] result = new Quest[0]
+    Int i = 0
+    While i < ids.Length
+        Quest q = Game.GetForm(ids[i]) as Quest
+        If q
+            result.Add(q)
+        EndIf
+        i += 1
+    EndWhile
+    Return result
+EndFunction
+
 ; Untracks the Pip-Boy quests other than akKeep: all of them if NQT_UntrackOthers is on, otherwise only
 ; the excluded ones. Returns how many were untracked.
 Int Function UntrackOthers(Quest akKeep)
     Bool all = NQT_UntrackOthers.GetValue() != 0.0
-    Quest[] quests = NQT_Native.GetTrackedQuestList()
+    Quest[] quests = TrackedQuests()
     Int count = 0
     Int i = 0
     While i < quests.Length
@@ -1033,7 +1052,7 @@ Int Function PickToExclude()
     If LastKind == KindStart && startShown && LastTracked == ShownStart
         Return KindStart
     EndIf
-    Quest[] quests = NQT_Native.GetTrackedQuestList()
+    Quest[] quests = TrackedQuests()
     If (LastKind == KindQuest || LastKind == KindNoMarker) && LastTracked && LastTracked.IsActive() \
             && quests.Find(LastTracked) >= 0 && !NQT_ExcludedList.HasForm(LastTracked)
         Return KindQuest

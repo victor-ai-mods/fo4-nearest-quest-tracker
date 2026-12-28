@@ -313,6 +313,46 @@ namespace NQT
 			}
 		}
 
+		// Direct evaluator for GetIsAliasRef (566) when subject is the giver and scopeQuest is the line's quest.
+		// Engine TESConditionItem::IsTrue(ConditionCheckParams&) returns false for 566 on BoSR01 (046C6F) and
+		// BosR02 (046C85) even when the quest is running and the alias holds the exact giver ref.
+		[[nodiscard]] std::optional<bool> EvalGetIsAliasRef(const RE::TESConditionItem& a_item, RE::ConditionCheckParams& a_params)
+		{
+			if (a_item.data.object.get() != RE::CONDITIONITEMOBJECT::kSelf || !a_params.actionRef || !a_params.scopeQuest) {
+				return std::nullopt;
+			}
+			const auto aliasID = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(a_item.data.functionData.param[0]));
+			auto*      quest = const_cast<RE::TESQuest*>(a_params.scopeQuest);
+			RE::ObjectRefHandle handle;
+			{
+				RE::BSAutoReadLock lock{ quest->aliasAccessLock };
+#ifdef NQT_AE
+				handle = quest->GetAliasedRef(aliasID);
+#else
+				quest->GetAliasedRef(&handle, aliasID);
+#endif
+			}
+			const float actual = handle.get().get() == a_params.actionRef ? 1.0f : 0.0f;
+			const float target = (a_item.data.valueIsGlobal && a_item.data.global) ? a_item.data.global->GetValue() : a_item.data.value;
+			const auto  op = static_cast<std::uint8_t>(a_item.data.condition);
+			switch (op) {
+			case 0:
+				return actual == target;
+			case 1:
+				return actual != target;
+			case 2:
+				return actual > target;
+			case 3:
+				return actual >= target;
+			case 4:
+				return actual < target;
+			case 5:
+				return actual <= target;
+			default:
+				return std::nullopt;
+			}
+		}
+
 		// TESCondition::IsTrue<ConditionItemIsTrue> (OG rva 72B6B0): an item with the OR flag joins the next one,
 		// such groups are ANDed. Without a subject the items that read it count as true (the giver is assumed
 		// to be in place: it is where the marker leads).
@@ -324,7 +364,17 @@ namespace NQT
 			for (auto item = a_conditions.head; item; item = item->next) {
 				const auto function = static_cast<std::uint32_t>(std::to_underlying(item->data.functionData.function.get())) & 0xFFF;
 				const bool needsSubject = item->data.object.get() == RE::CONDITIONITEMOBJECT::kSelf && !IsSubjectFree(function);
-				const auto value = [&]() { return (!a_params.actionRef && needsSubject) || ItemIsTrue(*item, a_params); };
+				const auto value = [&]() {
+					if (!a_params.actionRef && needsSubject) {
+						return true;
+					}
+					if (function == 566) {
+						if (const auto res = EvalGetIsAliasRef(*item, a_params)) {
+							return *res;
+						}
+					}
+					return ItemIsTrue(*item, a_params);
+				};
 				if (inOr) {
 					group = group || value();
 				} else {
@@ -459,7 +509,10 @@ namespace NQT
 		[[nodiscard]] bool IsStarted(const QuestStart& a_start, const ShownObjectives& a_shown)
 		{
 			if (a_start.radiant) {
-				return a_shown.contains(a_start.quest);  // taken: in the Pip-Boy; completed ones come again
+				// Only currently displayed objectives count as "taken": resetting a repeatable quest (e.g.
+				// Folon_LQLondon112B) leaves stale state-0 instances in player->objectives.
+				const auto displayed = GetDisplayedQuests();
+				return std::ranges::find(displayed, a_start.quest) != displayed.end();
 			}
 			if (IsCompleted(*a_start.quest)) {
 				return true;
@@ -878,6 +931,46 @@ namespace NQT
 		return name ? std::string{ name } : std::string{};
 	}
 
+	void DumpFailedOffer(const QuestStart& a_start, RE::TESObjectREFR* a_live)
+	{
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		for (const auto id : a_start.infos) {
+			const auto info = RE::TESForm::GetFormByID<RE::TESTopicInfo>(id);
+			const auto owner = info && info->parentTopic ? info->parentTopic->ownerQuest : nullptr;
+			if (!info) {
+				logger::info("    offer info {:08X}: missing"sv, id);
+				continue;
+			}
+			if (owner && !IsEnabled(*owner)) {
+				logger::info("    offer info {:08X}: owner {:08X} not running"sv, id, owner->GetFormID());
+				continue;
+			}
+			RE::ConditionCheckParams params;
+			params.actionRef = a_live;
+			params.targetRef = player;
+			params.scopeQuest = owner;
+			std::string conds;
+			for (auto item = info->objConditions.head; item; item = item->next) {
+				const auto function = static_cast<std::uint32_t>(std::to_underlying(item->data.functionData.function.get())) & 0xFFF;
+				const auto obj = std::to_underlying(item->data.object.get());
+				const bool needsSubject = item->data.object.get() == RE::CONDITIONITEMOBJECT::kSelf && !IsSubjectFree(function);
+				bool res = (!params.actionRef && needsSubject);
+				if (!res && function == 566) {
+					if (const auto ev = EvalGetIsAliasRef(*item, params)) {
+						res = *ev;
+					} else {
+						res = ItemIsTrue(*item, params);
+					}
+				} else if (!res) {
+					res = ItemIsTrue(*item, params);
+				}
+				conds += std::format(" [f={} o={} -> {}]"sv, function, obj, res ? 1 : 0);
+			}
+			logger::info("    offer info {:08X} (owner {:08X}, live {:08X}):{}"sv, id,
+				owner ? owner->GetFormID() : 0u, a_live ? a_live->GetFormID() : 0u, conds);
+		}
+	}
+
 	void DumpQuestStarts()
 	{
 		const auto player = RE::PlayerCharacter::GetSingleton();
@@ -910,6 +1003,9 @@ namespace NQT
 				start.radioRadius > 0.0f ? std::format(", radio \"{}\" radius {:.0f}"sv, GetStartRadioName(start), start.radioRadius) : ""s,
 				state.markerID, state.live ? DescribeRoot(RootOf(*state.live)) : "-"s,
 				distance ? std::format(" -> {} {:.0f}"sv, KindName(distance->kind), distance->value) : ""s);
+			if (state.status == Status::kNoOffer) {
+				DumpFailedOffer(start, state.live);
+			}
 		}
 		logger::info("=== end of quest starts ==="sv);
 	}

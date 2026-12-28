@@ -11,8 +11,8 @@ namespace NQT::Window
 	//     quest that QuestCategories.json or QuestStarts.json know and that is not started or completed. Bobbleheads
 	//     (Bobbleheads.h) are rows of this tab too, in the category "bobbleheads": those not found yet among the
 	//     pickable rows (kind 6, state 9), the found ones at the end (kind 0, state 4).
-	//   GetLocations(): rows of the "Locations" tab: map locations not discovered yet (all of them, `seen` = the
-	//     hotkey would pick it without "All locations") and interiors never entered, in the hotkey's order.
+	//   GetLocations([includeVisited], [includeBlocked]): rows of the "Locations" tab. Both optional flags default
+	//     to false (compatible with older SWFs); the updated window passes (true, true) and filters client-side.
 	//   GetCategories(): the quest tree [{key, name}], parent before children, then "bobbleheads", "other" last.
 	// Row members (FormIDs are signed ints: they go back to Papyrus as Int through f4se.SendExternalEvent):
 	//   kind: the Kind* of NQT_MainScript to act on the row with (1 Pip-Boy quest, 2 Pip-Boy quest without a
@@ -24,6 +24,9 @@ namespace NQT::Window
 	//   Quest rows also: state (1 in the Pip-Boy, 2 can be started now, 3 not started, 4 completed / bobblehead
 	//     found, 5-8 see QuestState in Window.cpp, 9 bobblehead not found),
 	//     category (key of QuestCategories.h).
-	//   Location rows also: type (icon type name, "" if unknown), onMap (named on the Pip-Boy map), seen.
+	//   Location rows also: type (icon type name, "" if unknown), onMap (named on the Pip-Boy map), seen,
+	//     visited, blocked (0 accessible, 1 requires key, 2 terminal, 3 barred, 4 chained, 5 owned locked),
+	//     dupOf (optional array of matching interior door FormIDs for a map marker sharing the same BGSLocation
+	//     or same name within 6000 units in the same root world).
 	void Register();
 }

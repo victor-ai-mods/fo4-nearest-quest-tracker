@@ -19,9 +19,18 @@ namespace NQT::Papyrus
 		constexpr float kNoTarget = -1.0f;
 		constexpr float kOtherSpace = -2.0f;
 
-		std::vector<RE::TESQuest*> GetTrackedQuestList(std::monostate)
+		// Returns FormIDs, not TESQuest*: CommonLibF4's PackVariable<TESQuest> calls vm->CreateObject("Quest") for
+		// quests that are not yet bound to a "Quest" object (e.g. FOLON's 07286D68 "Ion Brew for Greg", fragment
+		// script only) and crashes inside Fallout4.exe+27390CD. Papyrus turns FormIDs back via Game.GetForm.
+		std::vector<std::int32_t> GetTrackedQuestList(std::monostate)
 		{
-			return GetDisplayedQuests();
+			std::vector<std::int32_t> ids;
+			for (const auto quest : GetDisplayedQuests()) {
+				if (quest) {
+					ids.push_back(static_cast<std::int32_t>(quest->GetFormID()));
+				}
+			}
+			return ids;
 		}
 
 		// Sources for FindNearestTarget.
