@@ -5,6 +5,7 @@
 #include <set>
 
 #include "QuestDistance.h"
+#include "QuestStarts.h"
 
 namespace NQT
 {
@@ -144,7 +145,7 @@ namespace NQT
 				return result;
 			}
 			for (const auto world : dataHandler->GetFormArray<RE::TESWorldSpace>()) {
-				const auto cell = world ? world->persistentCell : nullptr;
+				const auto cell = world && IsWorldActive(*world) ? world->persistentCell : nullptr;
 				if (!cell) {
 					continue;
 				}

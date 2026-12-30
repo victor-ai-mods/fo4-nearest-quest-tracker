@@ -106,8 +106,9 @@ namespace NQT
 		categories.clear();
 		questCategories.clear();
 		const std::filesystem::path dir{ kDataDir };
-		if (LoadFile(dir / "QuestCategories.json") == 0) {
-			logger::warn("QuestCategories.json: no quest categories loaded"sv);
+		const auto                  baseFile = ResolveDataFile("QuestCategories.json"sv);
+		if (LoadFile(baseFile) == 0) {
+			logger::warn("{}: no quest categories loaded"sv, baseFile.generic_string());
 		}
 		LoadFile(dir / "QuestCategories-user.json");
 	}

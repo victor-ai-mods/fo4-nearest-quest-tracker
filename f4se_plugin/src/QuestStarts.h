@@ -2,6 +2,8 @@
 
 #include "QuestDistance.h"
 
+#include <filesystem>
+
 namespace NQT
 {
 	// QuestStart::closed: the start is closed while the faction is hostile to the player or the global is not 0.
@@ -20,6 +22,7 @@ namespace NQT
 		RE::TESQuest*                           quest{ nullptr };
 		std::uint32_t                           refID{ 0 };  // quest giver; a temporary ref is in memory only while its cell is loaded
 		std::vector<std::vector<RE::TESQuest*>> after;       // each group: one of its quests must be completed first
+		std::vector<RE::TESQuest*>              before;      // any of them started (stage >= 1) or completed -> locked out
 		std::optional<std::uint16_t>            objective;   // started once this objective has been shown (default: any)
 		std::optional<std::uint16_t>            stage;       // started once this stage is done (quests without objectives)
 		RE::TESWorldSpace*                      world{ nullptr };  // static point for an unloaded giver (null: none)
@@ -38,6 +41,17 @@ namespace NQT
 
 	// "Plugin.esp|ID" (data files) -> loaded FormID; 0 if the plugin is not loaded or the text is malformed.
 	[[nodiscard]] std::uint32_t ResolveID(std::string_view a_key);
+
+	// True when Fallout: London (LondonWorldSpace.esm) is loaded.
+	[[nodiscard]] bool IsFalloutLondonLoaded() noexcept;
+
+	// True when a_world belongs to the active game world set (only LondonWorldSpace.esm worlds while
+	// Fallout: London is loaded; all loaded worlds in vanilla Fallout 4).
+	[[nodiscard]] bool IsWorldActive(const RE::TESWorldSpace& a_world) noexcept;
+
+	// Base JSON path under Data\F4SE\Plugins\NearestQuestTracker\: uses the folon\ copy when
+	// Fallout: London is loaded and that file exists, otherwise the default vanilla file.
+	[[nodiscard]] std::filesystem::path ResolveDataFile(std::string_view a_fileName);
 
 	// TESQuest::IsStageDone (OG rva 5D7370) without its hash table: TESQuestStage +0x18 is the stage
 	// index, bit 0 of +0x1A is "done". TESQuestStage has no layout in CommonLibF4.

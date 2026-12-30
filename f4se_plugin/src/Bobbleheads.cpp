@@ -9,8 +9,6 @@ namespace NQT
 {
 	namespace
 	{
-		constexpr auto kFile = "Data/F4SE/Plugins/NearestQuestTracker/Bobbleheads.json"sv;
-
 		std::vector<Bobblehead> bobbleheads;
 
 		template <class T>
@@ -25,15 +23,17 @@ namespace NQT
 	void LoadBobbleheads()
 	{
 		bobbleheads.clear();
-		std::ifstream file{ std::filesystem::path{ kFile } };
+		const auto    path = ResolveDataFile("Bobbleheads.json"sv);
+		const auto    pathStr = path.generic_string();
+		std::ifstream file{ path };
 		if (!file) {
-			logger::warn("{}: not found, no bobbleheads"sv, kFile);
+			logger::warn("{}: not found, no bobbleheads"sv, pathStr);
 			return;
 		}
 		const auto doc = nlohmann::json::parse(file, nullptr, false, true);
 		const auto list = doc.is_object() ? doc.find("bobbleheads") : doc.end();
 		if (doc.is_discarded() || list == doc.end() || !list->is_array()) {
-			logger::warn("{}: not valid; no bobbleheads"sv, kFile);
+			logger::warn("{}: not valid; no bobbleheads"sv, pathStr);
 			return;
 		}
 		std::size_t skipped = 0;
@@ -53,7 +53,7 @@ namespace NQT
 			}
 			bobbleheads.push_back(bobblehead);
 		}
-		logger::info("Bobbleheads.json: {} bobbleheads ({} skipped: plugin not loaded or wrong forms)"sv, bobbleheads.size(), skipped);
+		logger::info("{}: {} bobbleheads ({} skipped: plugin not loaded or wrong forms)"sv, pathStr, bobbleheads.size(), skipped);
 	}
 
 	const std::vector<Bobblehead>& GetBobbleheads()

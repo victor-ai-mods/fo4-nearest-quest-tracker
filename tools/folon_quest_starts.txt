@@ -1,0 +1,177 @@
+# Fallout: London quest start points for tools/gen_folon_starts.py.
+# Verified against LondonWorldSpace.esm (v1.03) and the Independent Fallout Wiki.
+#
+# Format (same as tools/quest_starts.txt):
+#   <quest_edid> <ref> [after=<q>[,<q>...]] [objective=N] [stage=N] [radio=<r>] [inside] [running] [closed=<k>[,<k>...]] # <name> — <giver / note>
+#
+# ref       — "LondonWorldSpace.esm|XXXXXX" (placed NPC/note/terminal/activator) or ref EDID.
+# after     — quest EDID(s) that must be completed first; A|B means either A or B.
+# objective — quest counts as started once objective N has been shown.
+# stage     — quest counts as started once stage N is done (for quests without journal objectives).
+# inside    — no exterior door path; offered only when the ref is loaded near the player.
+# running   — offered only while the quest is already running in the background.
+# closed    — start is closed while faction key is hostile to the player (CLOSED in tools/gen_folon_starts.py).
+#
+# Not included (matching tools/quest_starts.txt conventions):
+# - Main story and Act 3 faction chains (advance automatically from the previous quest).
+# - Companion affinity quests (trigger dynamically from affinity, not a fixed map start).
+# - Unused / cut content (Decanter, London Treasure Hunt) and pointer/manager helper quests.
+
+# --- Camelot / Wandsworth ---
+FOLON_FQCamelot104 LondonWorldSpace.esm|2F0BA7 before=FOLON_MQ205 closed=camelot # Called to the Bar — Merlin (Camelot Main Gate / interior)
+FOLON_FQCamelot105 LondonWorldSpace.esm|33796B closed=camelot # The Trouble with Troubadours — Captain of the Guard (Camelot Main Gate)
+FOLON_FQCamelot101 LondonWorldSpace.esm|210AD5 after=FOLON_MQCamelot303 closed=camelot # Proppa' Ganda' — Percival (Camelot)
+FOLON_FQCamelot102 LondonWorldSpace.esm|2F0BA7 after=FOLON_MQCamelot300 closed=camelot # Excalibur — Merlin
+FOLON_LQWandsworth101 LondonWorldSpace.esm|28C2AA after=FOLON_MQCamelot300 closed=camelot # Eggs for Egbert — Egbert (Camelot grounds)
+FOLON_LQWandsworth102 LondonWorldSpace.esm|2B026D after=FOLON_MQCamelot300 closed=camelot # My Kingdom for a Sword — Sergeant Neil (Old Cheese of Cheshire)
+FOLON_SQWandsworth101 LondonWorldSpace.esm|34DFA8 # A Foot in the Grave — Kingsley Baxter
+
+# --- Thameshaven / Rotherhithe / Southwark ---
+FOLON_FQThameshaven101 LondonWorldSpace.esm|19FC63 after=FOLON_MQ103 # Scylla — Rachel Hall (Thameshaven Market)
+FOLON_FQThameshaven102 LondonWorldSpace.esm|19FC62 after=FOLON_MQ103 # A Doctor's Orders — Bob Clarkson (Thameshaven Market)
+FOLON_FQThameshaven103 LondonWorldSpace.esm|2EF022 after=FOLON_MQ103 # Around the Thames in 80 Days — Jeremy Lewis (Thameshaven Market)
+FOLON_LQThameshaven102 LondonWorldSpace.esm|286EC7 # Cerulean Blues — Margery Connoly (Thameshaven Market)
+FOLON_LQThameshaven107 LondonWorldSpace.esm|286ECB # Ion Brew for Greg — Greg (Thameshaven Market)
+FOLON_SQThameshaven102 LondonWorldSpace.esm|238BC9 # Saint of Style — Ellen Lewis (Thameshaven Market)
+FOLON_SQSouthwark102 LondonWorldSpace.esm|19FC65 after=FOLON_SQSouthwark101|FOLON_FQThameshaven101 # Food For Thought — The Ferryman (Thameshaven)
+FOLON_LQSouthwark105 LondonWorldSpace.esm|307300 # Pizza for Jordan — Jordan (Rotherhithe crashed plane)
+FOLON_LQSouthwark102 LondonWorldSpace.esm|2EF386 # The Other Other White Meat — Beefy (London Bridge)
+FOLON_SQSouthwark101 LondonWorldSpace.esm|2EAE1F # No More Heroes — Harvin Quinney (Prilladog Food Factory)
+FOLON_SQSouthwark103 LondonWorldSpace.esm|30C8C4 # Das Boote Von Anderen — Otto (U-96 submarine)
+
+# --- St Paul's Sanctuary ---
+FOLON_FQSanctuary101 LondonWorldSpace.esm|1B7FC1 # Inquire About a Choir — Reverend Francis (St Paul's Cathedral)
+FOLON_FQSanctuary103 LondonWorldSpace.esm|3379BD # Poll Tax — Father Arkwright (St Paul's Cathedral, lvl 25+)
+FOLON_FQSanctuary102 LondonWorldSpace.esm|3379BD after=FOLON_FQSanctuary103 # Anglicans VS Demons — Father Arkwright (72h after Poll Tax)
+FOLON_FQSanctuary104 LondonWorldSpace.esm|3379BD after=FOLON_FQSanctuary102 # The Nelson Touch — Father Arkwright (72h after Anglicans VS Demons)
+
+# --- Eastminster / Trafalgar Square / City ---
+FOLON_SQLondon101 LondonWorldSpace.esm|2DEA0E # Meet and Greet — Stacey Tate (Trafalgar Square)
+FOLON_LQEastminster101 LondonWorldSpace.esm|2DE9C3 # Professional Relapse — Caleb Wood (Trafalgar Square clinic)
+FOLON_LQEastminster102 LondonWorldSpace.esm|2B0282 # Trumpet For Edith — Edith (Trafalgar Square)
+FOLON_LQEastminster103 LondonWorldSpace.esm|2D61C1 # Skull For Edmure — Edmure (Trafalgar Square)
+FOLON_LQEastminster104 LondonWorldSpace.esm|2D61B4 # Syringe for Alanah — Alanah Fernsby (Trafalgar Square)
+FOLON_LQEastminster105 LondonWorldSpace.esm|2D5894 # Changing the Barrel — Eastminster Alain (Trafalgar Square)
+FOLON_LQEastminster106 LondonWorldSpace.esm|0DA154 # Lexicon — Jeremy Bentham (University College London)
+FOLON_LQEastminster107 LondonWorldSpace.esm|2DE9E3 # Fishy Business — Mullet / ??? (Eastminster Dock)
+FOLON_SQEastminster101 LondonWorldSpace.esm|32B6B0 # Gone Gourd — Frederick White (White Farm)
+FOLON_SQEastminster104 LondonWorldSpace.esm|2DE9E8 after=FOLON_SQLondon101 # It Rises in the East — Toby Edwards (Trafalgar Square)
+FOLON_SQEastminster102 LondonWorldSpace.esm|2DE9E8 after=FOLON_SQEastminster104 # It Must Be Love — Toby Edwards (Trafalgar Square)
+FOLON_SQEastminster106 LondonWorldSpace.esm|2DDDDD # Answers At Last? — Sybil (Cleopatra's Needle)
+FOLON_SQEastminster108 LondonWorldSpace.esm|2A646C # Pub Crawl — Phil Adams (Trafalgar Square)
+FOLON_LQCity101 LondonWorldSpace.esm|2D58A1 # The Old One-Two — Sean Hull (Liverpool Street Station)
+FOLON_LQCity102 LondonWorldSpace.esm|2EE3CE # Stranded — Georgia distress signal (Sky Garden)
+FOLON_LQCity103 LondonWorldSpace.esm|2DEAAC # The Firm — Officer Cambridge (Government Rationing Centre)
+FOLON_LQCity104 LondonWorldSpace.esm|29EC61 # Temple Troubles — Brother Mithras (London Mithraeum)
+FOLON_LQCity105 LondonWorldSpace.esm|27ED25 # Made from Girders — Ion Brew Executive's Terminal (Nuka-Cola HQ)
+FOLON_SQCutethulhu101 LondonWorldSpace.esm|25913B # Dolls Of The Deep — Dear James Rogers note (London Mithraeum)
+FOLON_LQLondon112 LondonWorldSpace.esm|3221CE stage=20 # Ticked Off — Charlie Hooper (Charlie's House, intro)
+FOLON_LQLondon112B LondonWorldSpace.esm|3221CE radiant info=33944F,33944E # Ticked Off — Charlie Hooper (Charlie's House, repeatable farmer escort)
+FOLON_LQLondon113 LondonWorldSpace.esm|3221CE # Up Shit Creek, No Paddle — Charlie Hooper (Charlie's House)
+
+# --- Westminster ---
+FOLON_SQWestminster101 LondonWorldSpace.esm|2EC621 after=FOLON_MQ201 # Becoming Respectable — Gentry Footman (Hyde Park arch)
+FOLON_LQWestminster109 LondonWorldSpace.esm|2FA5DA after=FOLON_MQ205 # First Past the Post — Election Season! note (10 Downing Street)
+FOLON_SQWestminster102 LondonWorldSpace.esm|30124A after=FOLON_MQ205 # Election Night Special — Bernie Prescott (St James's Palace)
+FOLON_SQWestminster103 LondonWorldSpace.esm|232A48 # Return to Sender — Charles McAndrew (Two Westminster Chairmen)
+FOLON_SQWestminster104 LondonWorldSpace.esm|34F1F1 # Walking on Sunshine — Mycroft (Piccadilly Circus)
+FOLON_SQWestminster105 LondonWorldSpace.esm|328B79 # Special Performance — Clive Allsop (Royal Albert Hall)
+FOLON_SQWestminster106 LondonWorldSpace.esm|2E8838 # Colonial's Finest — Alderman James Middleton (Two Westminster Chairmen)
+FOLON_SQWestminster107 LondonWorldSpace.esm|3019B3 # A View To Kill — Allistair Tenpenny (Emelio's Caffe)
+FOLON_SQWestminster108 LondonWorldSpace.esm|3019B3 after=FOLON_SQWestminster107 # The Sneering Imperialist — Allistair Tenpenny (Tenpenny Manor)
+FOLON_SQWestminster109 LondonWorldSpace.esm|31154F # NuSkin, New You — Miss Crake (NuSkin)
+FOLON_LQWestminster101 LondonWorldSpace.esm|2F1F7E # Sisterly Closure — Sabrina's Note (Carnaby Street)
+FOLON_LQWestminster102 LondonWorldSpace.esm|2E9F45 # Chimney Swept — Dawkins (Tenpenny Manor)
+FOLON_LQWestminster103 LondonWorldSpace.esm|2D82F2 # Behind the Bonnet — Moe (Piccadilly Circus)
+FOLON_LQWestminster104 LondonWorldSpace.esm|2676C2 # Maintenance Person — Walter (Oxford Circus Underground)
+FOLON_LQWestminster105 LondonWorldSpace.esm|2B027F # Engagement Ring for Elliot — Elliot (Parliament Square Garden)
+FOLON_LQWestminster106 LondonWorldSpace.esm|2F03DE # Bletchley Bombe — Professor Butterfield (Westminster University)
+FOLON_LQWestminster107 LondonWorldSpace.esm|2D5899 # Meowing up the Wrong Tree — Dot (Westminster)
+FOLON_LQWestminster110 LondonWorldSpace.esm|290684 # Trading Places — PC Plodd (Speaker's Corner)
+FOLON_LQWestminsterTour LondonWorldSpace.esm|29B980 # Westminster Tour — Alexandra (Admiralty Arch)
+
+# --- Lambeth / London Eye / Tommies ---
+FOLON_LQLambeth101 LondonWorldSpace.esm|2B0274 # Torch for Tommy Nightwatchman — Tommy Night Watchman (Imperial War Museum)
+FOLON_LQLambeth102 LondonWorldSpace.esm|2F0C8D # One Fell Swoop — Corporal Nux (Imperial War Museum)
+FOLON_LQLambeth103 LondonWorldSpace.esm|2C0383 # Three's a Crowd — Private Baker (Battersea Power Station)
+FOLON_LQLambeth104 LondonWorldSpace.esm|2A5EDE # Water is Wet — Private Chloe (Waterloo Waterworks)
+FOLON_LQLambeth105 LondonWorldSpace.esm|337F1A # Eye Believe I Can't Fly — Joe (London Eye)
+FOLON_LQLambeth106 LondonWorldSpace.esm|337F1B # Eye Wanna Hold Your Hand — Lost Lamp note (London Eye Lost & Found)
+FOLON_LQLambeth107 LondonWorldSpace.esm|301F04 # Eye'll Drink to That — Fowler (London Eye)
+FOLON_LQLambeth108 LondonWorldSpace.esm|337F2F # Eye've Grown Accustomed to This Place — Elaine (London Eye)
+FOLON_LQLambeth109 LondonWorldSpace.esm|337F55 # Eye Am The Very Model of a Modern Major Protectron — Old Note (London Eye stairwell)
+FOLON_SQLambeth102 LondonWorldSpace.esm|301F04 # Eye Have a Dream — Fowler (London Eye), then Gwendolen
+
+# --- Croydon / Brickton / Bromley / Lewisham / Greenwich / Newham ---
+FOLON_FQCroydon101 LondonWorldSpace.esm|29F2B2 # No Man's Wasteland — Chief Roach (Brickton)
+FOLON_SQCroydon101 LondonWorldSpace.esm|29F2B6 # Where Women Glow and Men Plunder — Noah Woodward (Brickton)
+FOLON_SQCroydon102 LondonWorldSpace.esm|29F2B6 after=FOLON_SQCroydon101 # Lunatics Have Taken Over The Asylum — Noah Woodward (Brickton)
+FOLON_LQSouthwark101 LondonWorldSpace.esm|29F2B3 # Black Death — Patch (Brickton)
+FOLON_LQCroydon101 LondonWorldSpace.esm|3195D6 # A-Maze-Ing — Gardener Protectron (Crystal Palace Maze)
+FOLON_LQCroydon103 LondonWorldSpace.esm|29F434 # Prospero's Book — Reece (Croydon)
+FOLON_SQBromley101 LondonWorldSpace.esm|1A1951 # Gordon's Alive! — High Priest Gordo (Biggin Hill Airport)
+FOLON_LQLewisham102 LondonWorldSpace.esm|2AACAB # Sisyphus — Bookie (Lewisham Gate 03)
+FOLON_LQLewisham103 LondonWorldSpace.esm|2DBF62 # Crown Mail — Rodger (Roundabout Campsite)
+FOLON_LQLewisham104 LondonWorldSpace.esm|2D61A0 # Love it or Hate it — Willem (The Den)
+FOLON_LQGreenwich101 LondonWorldSpace.esm|1E0F08 # Weapon for the Crazy Hermit Andy — Hermit Andy (Hermit Shack)
+FOLON_LQGreenwich102 LondonWorldSpace.esm|2AA42C # Magic Milk — Queenie (Courtside Bazaar)
+FOLON_LQGreenwich103 LondonWorldSpace.esm|2B05C7 # Tea Leaf — Avis (Courtside Bazaar)
+FOLON_SQNewham101 LondonWorldSpace.esm|1F9694 # If You Leave Me Now — Arlo (Newham)
+FOLON_SQNewham102 LondonWorldSpace.esm|2FE9CC # L'appel du Vide — Eugene Dongle (The Den)
+
+# --- Tower Hamlets / Syndicate / Vagabonds ---
+FOLON_LQHamlets101 LondonWorldSpace.esm|2DCD94 # A Dish Best Served With Hot Lead — Bruce (Tobacco Dock)
+FOLON_LQHamlets104 LondonWorldSpace.esm|2E66C9 # Boracic Lint — Godric (The Chute Inn)
+FOLON_LQLondon109 LondonWorldSpace.esm|3141B7 # Barrow Boy — Nick the Fence (Tower Hamlets)
+FOLON_LQHamlets103 LondonWorldSpace.esm|2DBEF1 closed=fifth # Five Finger Discount — McFadden (St George)
+FOLON_LQHamlets102 LondonWorldSpace.esm|2A6082 closed=fifth # Abandoned Underground Tunnels — Guido (St George)
+FOLON_FQFifth101 LondonWorldSpace.esm|2A6082 closed=fifth # Painting the Town Black — Guido (St George)
+FOLON_FQFifth102 LondonWorldSpace.esm|2DBEF2 before=FOLON_MQ205 closed=fifth # The Alternative — Elizabeth Sumner (St George)
+FOLON_FQFifth103 LondonWorldSpace.esm|2A6082 after=FOLON_FQFifth102 before=FOLON_MQ205 closed=fifth # Bit by Bit — Guido (Propaganda Centre)
+FOLON_FQFifth104 LondonWorldSpace.esm|2A6082 after=FOLON_FQFifth103 before=FOLON_MQ205 closed=fifth # Magnetic Field Work — Guido (Propaganda Centre)
+FOLON_FQDogs101 LondonWorldSpace.esm|318B25 after=FOLON_GW206b closed=syndicate # It's a Barrel, It Rolls — Ayesha Hall (One Canada Square)
+FOLON_FQDogs102 LondonWorldSpace.esm|318B25 closed=syndicate # Assault, Battery, and Mayhem — Ayesha Hall (One Canada Square)
+FOLON_LQVagabonds102 LondonWorldSpace.esm|28C4C4 after=Folon_GW101 closed=vagabonds # Catching Up — Sabertooth Syd (Swan & Mitre)
+FOLON_LQVagabonds101 LondonWorldSpace.esm|28C4C4 after=FOLON_LQVagabonds102 closed=vagabonds # Memories of Syd — Sabertooth Syd (Swan & Mitre)
+FOLON_LQVagabonds103 LondonWorldSpace.esm|2D431E closed=vagabonds # Fixer Upper — Jan "The Screw" (Swan & Mitre)
+
+# --- Camden / Pistols ---
+FOLON_FQPistols101 LondonWorldSpace.esm|2ECF10 closed=pistols # Water Woes — Palmira Romero (Camden Catacombs)
+FOLON_FQPistols102 LondonWorldSpace.esm|29B27A closed=pistols # Here's The Pistols — Apache Alice (Cyberfox, Camden)
+FOLON_FQPistols103 LondonWorldSpace.esm|2974E9 closed=pistols # Guns of Lewisham — Captain Reasonable (Camden Town Underground)
+FOLON_FQPistols104 LondonWorldSpace.esm|2E06FA closed=pistols # What's In A Name — John Strutter (Camden Catacombs)
+FOLON_LQCamden102 LondonWorldSpace.esm|28C4CF # Anarchy in the UK — Nancy (Camden)
+FOLON_LQCamden103 LondonWorldSpace.esm|2A75E9 # Artefact for Peru — Peru (Camden Market)
+FOLON_LQCamden104 LondonWorldSpace.esm|2B7C82 # Don't Set the World on Fire — Audra (Cyberfox, Camden)
+FOLON_LQCamden105 LondonWorldSpace.esm|309DC7 # Lost Marbles — Krazy Kaylah (Camden Market)
+FOLON_LQCamden107 LondonWorldSpace.esm|2FB90B # Sticky Situation — Ariel Rotten (Camden)
+FOLON_SQCamden101 LondonWorldSpace.esm|237E8B # The Scottish Play — Scott Nightingale (The Hippo)
+FOLON_SQCamden102 LondonWorldSpace.esm|3037A5 # A Taste of Gold — Zack the Knack (The Liberty Spikes)
+FOLON_SQCamden103 LondonWorldSpace.esm|2C1EDD # Tea for Tomb — Rosie Lee (Camden Market)
+
+# --- Hackney / Roundels / Islington / Miller's Men ---
+FOLON_FQRoundels101 LondonWorldSpace.esm|30C90B closed=roundels # Hurly Burly — Injured Roundel (Hackney Checkpoint)
+FOLON_FQRoundels102 LondonWorldSpace.esm|2EFD8D after=FOLON_FQRoundels101 closed=roundels # Fashion Terrorism — Patrick Smiths (The Wolf and Port)
+FOLON_FQRoundels104 LondonWorldSpace.esm|2EFD8E closed=roundels # Lost & Won — Prince Pete Davies (The Wolf and Port)
+FOLON_LQHackney101 LondonWorldSpace.esm|2EEFA4 # Self-Preservation Society — Roger Moon (The Wolf and Port)
+FOLON_LQHackney102 LondonWorldSpace.esm|2EFD8F # Supplies for Tim the Roundel — Tim the Roundel (The Wolf and Port)
+FOLON_LQLondon115 LondonWorldSpace.esm|3382F9 stage=7 # Mole Man of Hackney — Dear Journal... (Pollock's House, Hackney)
+FOLON_SQIslington101 LondonWorldSpace.esm|2EC7F5 # Pictures of Walls — Frobisher O'Brien (Crypt On The Green)
+FOLON_LQIslington101 LondonWorldSpace.esm|29797B # Clean-Up — Trader Joe (Crypt On The Green)
+FOLON_FQMiller101 LondonWorldSpace.esm|22C8A0 # Glad Tidings — Miller (Islington Charter House)
+FOLON_FQMiller102 LondonWorldSpace.esm|2F9FF7 # It's Coming Home — Rat Piss (The Den, Islington)
+
+# --- Globe / Misc / Companions ---
+FOLON_FQGlobe101 LondonWorldSpace.esm|1F7DC4 # All the World's a Stage — Wilhelm Kelpe (Shakespeare's Globe)
+FOLON_COM_MadJackRecruitment LondonWorldSpace.esm|2DEA80 # A Minute With Mad Jack — Injured Boxer (The Pilgrim)
+FOLON_COM_MountbattenRecruitment LondonWorldSpace.esm|2C1EDC # There You Are — Arthur Mountbatten (Hackney Checkpoint)
+FOLON_COM_KieraRecruitment LondonWorldSpace.esm|29ED18 # Kiera the Treasure Hunter — Kiera (Bank of England)
+FOLON_LQBoat102 LondonWorldSpace.esm|31B5AE after=FOLON_LQBoat101 # Reach for the Sky — Barry (Thames dock)
+
+# --- Collectibles (multiple start objects) ---
+FOLON_LQLondon101 LondonWorldSpace.esm|2F1FFE # Message In A Bottle — Blood Stained Note (King Edward Memorial Park)
+FOLON_LQLondon101 LondonWorldSpace.esm|2F1FE3 # Message In A Bottle — Azathoth Rise! (Isle of Dogs Ruin)
+FOLON_LQLondon101 LondonWorldSpace.esm|2F21DA # Message In A Bottle — Congratulations! (Naval Academy Dock)
+FOLON_LQLondon101 LondonWorldSpace.esm|2F21DD # Message In A Bottle — Help me... (Eastminster Dock)
+FOLON_LQLondon101 LondonWorldSpace.esm|2F2347 # Message In A Bottle — Little Yellow Micro (Bermondsey)
+FOLON_LQLondon101 LondonWorldSpace.esm|2F233C # Message In A Bottle — A Grand Expedition (Lambeth)

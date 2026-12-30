@@ -86,6 +86,13 @@ namespace NQT
 					start.after.push_back(std::move(group));
 				}
 			}
+			if (const auto before = a_entry.find("before"); before != a_entry.end() && before->is_array()) {
+				for (const auto& key : *before) {
+					if (const auto quest = ResolveQuest(key)) {
+						start.before.push_back(quest);
+					}
+				}
+			}
 			if (const auto objective = a_entry.find("objective"); objective != a_entry.end() && objective->is_number_integer()) {
 				start.objective = objective->get<std::uint16_t>();
 			}
@@ -456,6 +463,23 @@ namespace NQT
 			return false;
 		}
 
+		// True if a_quest is completed or has reached any stage >= 1 (matches Dialogue "GetStage q < 1" lockouts,
+		// without firing on Start Game Enabled quests idling at stage 0).
+		[[nodiscard]] bool HasQuestProgressed(const RE::TESQuest& a_quest) noexcept
+		{
+			if (IsCompleted(a_quest)) {
+				return true;
+			}
+			for (const auto stage : a_quest.stages) {
+				const auto bytes = reinterpret_cast<const std::byte*>(stage);
+				if (bytes && *reinterpret_cast<const std::uint16_t*>(bytes + 0x18) >= 1 &&
+					(std::to_integer<std::uint8_t>(bytes[0x1A]) & 1) != 0) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		[[nodiscard]] bool IsStarted(const QuestStart& a_start, const ShownObjectives& a_shown)
 		{
 			if (a_start.radiant) {
@@ -550,6 +574,10 @@ namespace NQT
 				state.status = Status::kLocked;
 				return state;
 			}
+			if (std::ranges::any_of(a_start.before, [](const RE::TESQuest* a_quest) { return HasQuestProgressed(*a_quest); })) {
+				state.status = Status::kLocked;
+				return state;
+			}
 			state.live = LiveRef(a_start.refID);
 			if (state.live && IsGone(*state.live)) {
 				state.status = Status::kGiverGone;
@@ -633,15 +661,49 @@ namespace NQT
 		return false;
 	}
 
+	bool IsFalloutLondonLoaded() noexcept
+	{
+		const auto dataHandler = RE::TESDataHandler::GetSingleton();
+		return dataHandler && dataHandler->LookupLoadedModByName("LondonWorldSpace.esm"sv) != nullptr;
+	}
+
+	bool IsWorldActive(const RE::TESWorldSpace& a_world) noexcept
+	{
+		if (!IsFalloutLondonLoaded()) {
+			return true;
+		}
+		const auto file = a_world.GetFile(0);
+		if (!file) {
+			return false;
+		}
+		constexpr auto kFolon = "LondonWorldSpace.esm"sv;
+		const auto     name = file->GetFilename();
+		return name.size() == kFolon.size() && _strnicmp(name.data(), kFolon.data(), name.size()) == 0;
+	}
+
+	std::filesystem::path ResolveDataFile(std::string_view a_fileName)
+	{
+		const std::filesystem::path dir{ kDataDir };
+		if (IsFalloutLondonLoaded()) {
+			const auto folonPath = dir / "folon"sv / a_fileName;
+			std::error_code ec;
+			if (std::filesystem::exists(folonPath, ec) && !ec) {
+				return folonPath;
+			}
+		}
+		return dir / a_fileName;
+	}
+
 	void LoadQuestStarts()
 	{
 		starts.clear();
 		const std::filesystem::path dir{ kDataDir };
-		if (LoadFile(dir / "QuestStarts.json", starts) == 0) {
-			logger::warn("QuestStarts.json: no quest starts loaded"sv);
+		const auto                  baseFile = ResolveDataFile("QuestStarts.json"sv);
+		if (LoadFile(baseFile, starts) == 0) {
+			logger::warn("{}: no quest starts loaded"sv, baseFile.generic_string());
 		}
 		LoadFile(dir / "QuestStarts-user.json", starts);
-		logger::info("{} quest starts in total"sv, starts.size());
+		logger::info("{} quest starts in total (base: {})"sv, starts.size(), baseFile.generic_string());
 	}
 
 	const QuestStart* FindQuestStart(const RE::TESQuest& a_quest)
